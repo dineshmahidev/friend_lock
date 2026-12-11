@@ -1,6 +1,6 @@
 # FRIEND LOCK — Codemagic CI/CD
 #
-# One workflow on purpose: the release test APK.
+# Two workflows: a debug APK that contains expo-dev-client, and the release test APK.
 #
 # Free-tier notes that shaped this file:
 #   • Only macOS M2 minutes are free (500/month, 1 build at a time, 120 min per build,
@@ -11,6 +11,44 @@
 #     installs on a phone for testing. It is NOT a Play Store upload.
 
 workflows:
+  android-debug:
+    name: Android debug APK (dev client)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22.14.0
+      java: 17
+      vars:
+        CI: 'true'
+        EXPO_NO_TELEMETRY: '1'
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $HOME/.gradle/caches/modules-2
+        - $HOME/.gradle/wrapper
+    scripts:
+      - name: Install dependencies
+        script: npm ci --legacy-peer-deps
+      - name: Generate native Android project
+        script: npx expo prebuild --platform android --no-install --clean
+      - name: Build debug APK (expo-dev-client included)
+        script: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+      - name: Report APK
+        script: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          echo "Built $APK ($(du -h "$APK" | cut -f1))"
+          echo "Install with: adb install -r $APK"
+    artifacts:
+      - android/app/build/outputs/**/*.apk
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+          include: true
+
   android-release:
     name: Android release APK (test build)
     instance_type: mac_mini_m2

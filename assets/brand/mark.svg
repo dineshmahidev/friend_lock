@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <mask id="bodyHole">
+      <rect width="512" height="512" fill="#ffffff"/>
+      <path d="M256 396C250 390 194 350 194 310C194 286 212 270 233 270C244 270 251 275 256 284C261 275 268 270 279 270C300 270 318 286 318 310C318 350 262 390 256 396Z" fill="#000000"/>
+    </mask>
+  </defs>
+  <path d="M166 228V174A90 90 0 0 1 346 174V228" fill="none" stroke="#ffffff" stroke-width="46" stroke-linecap="round"/>
+  <rect x="118" y="212" width="276" height="236" rx="64" fill="#ffffff" mask="url(#bodyHole)"/>
+</svg>
