@@ -10,6 +10,7 @@ import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAsync } from '@/hooks/useAsync';
+import { isApiEnabled } from '@/services/api/client';
 import { ensureConversation } from '@/services/chat/chatService';
 import { getLikes } from '@/services/discover/discoverService';
 import { colors, fonts, gradients, layout, radius, shadows, spacing, typography } from '@/theme';
@@ -91,7 +92,7 @@ export default function LikesScreen() {
         </View>
 
         <View style={styles.metaRow}>
-          <MockBadge label="MOCK" />
+          {!isApiEnabled ? <MockBadge label="MOCK" /> : null}
           <Text style={styles.metaText}>
             {tab === 'received'
               ? 'People who liked you. Like back to match.'

@@ -20,6 +20,7 @@ import { Chip } from '@/components/common/Chip';
 import { FormField } from '@/components/common/FormField';
 import { LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
+import { isApiEnabled } from '@/services/api/client';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { GenderPicker } from '@/components/profile/GenderPicker';
 import { INTERESTS } from '@/constants/interests';
@@ -150,7 +151,7 @@ export default function EditProfileScreen() {
 
             <View style={styles.interestsHeader}>
               <Text style={styles.interestsTitle}>Interests</Text>
-              <MockBadge label="LOCAL" />
+              {!isApiEnabled ? <MockBadge label="LOCAL" /> : null}
             </View>
             <View style={styles.interests}>
               {INTERESTS.map((interest) => (

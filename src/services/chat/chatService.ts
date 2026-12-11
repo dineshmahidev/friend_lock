@@ -1,10 +1,11 @@
 import { conversationSeeds, findUser } from '@/data/mock';
-import { ApiError, mockRequest, sleep } from '@/services/api/client';
+import { ApiError, apiRequest, isApiEnabled, mockRequest, sleep } from '@/services/api/client';
 import type { Conversation, Message, MessageKind } from '@/types';
 
 /**
- * Mock chat. Messages live in memory only; there is no socket. The reply script below
- * stands in for a realtime server so the conversation UI can be reviewed end to end.
+ * Chat service. With the API enabled, conversations and messages come from Laravel
+ * and the scripted reply is disabled. Mock mode keeps the in-memory conversation store
+ * so the app still demonstrates the flow without a server.
  */
 
 let conversations: Conversation[] = conversationSeeds.map((conversation) => ({
@@ -22,10 +23,18 @@ const REPLIES = [
 ];
 
 export async function getConversations(): Promise<Conversation[]> {
+  if (isApiEnabled) {
+    return apiRequest<Conversation[]>('/conversations');
+  }
+
   return mockRequest(() => conversations, 320);
 }
 
 export async function getConversation(id: string): Promise<Conversation> {
+  if (isApiEnabled) {
+    return apiRequest<Conversation>(`/conversations/${id}`);
+  }
+
   return mockRequest(() => {
     const conversation = conversations.find((item) => item.id === id);
     if (!conversation) throw new ApiError('Conversation not found.', 'not_found');
@@ -33,8 +42,15 @@ export async function getConversation(id: string): Promise<Conversation> {
   }, 260);
 }
 
-/** Opens (or creates) the mock conversation for a profile, used by Likes and Discover. */
+/** Opens (or creates) the conversation for a profile, used by Likes and Discover. */
 export async function ensureConversation(userId: string): Promise<Conversation> {
+  if (isApiEnabled) {
+    return apiRequest<Conversation>('/conversations', {
+      method: 'POST',
+      body: { userId },
+    });
+  }
+
   const existing = conversations.find((item) => item.participant.id === userId);
   if (existing) return existing;
 
@@ -62,11 +78,24 @@ type SendInput = {
 };
 
 export async function sendMessage(conversationId: string, input: SendInput): Promise<Message> {
-  const conversation = conversations.find((item) => item.id === conversationId);
-  if (!conversation) throw new ApiError('Conversation not found.', 'not_found');
   if (input.kind === 'text' && !input.text?.trim()) {
     throw new ApiError('Type a message first.', 'empty_message');
   }
+
+  if (isApiEnabled) {
+    return apiRequest<Message>(`/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      body: {
+        kind: input.kind,
+        text: input.text?.trim(),
+        imageUrl: input.imageUri && /^https?:\/\//i.test(input.imageUri) ? input.imageUri : undefined,
+        durationSec: input.durationSec,
+      },
+    });
+  }
+
+  const conversation = conversations.find((item) => item.id === conversationId);
+  if (!conversation) throw new ApiError('Conversation not found.', 'not_found');
 
   messageCounter += 1;
   const message: Message = {
@@ -89,8 +118,13 @@ export async function sendMessage(conversationId: string, input: SendInput): Pro
   return message;
 }
 
-/** Scripted incoming message. Delete this when the Laravel websocket is wired up. */
-export async function receiveMockReply(conversationId: string): Promise<Message> {
+/**
+ * Mock-only scripted incoming message. Returns null when a real API is connected so
+ * the UI never fabricates a reply from another person.
+ */
+export async function receiveMockReply(conversationId: string): Promise<Message | null> {
+  if (isApiEnabled) return null;
+
   await sleep(1400);
   const conversation = conversations.find((item) => item.id === conversationId);
   if (!conversation) throw new ApiError('Conversation not found.', 'not_found');
@@ -114,16 +148,34 @@ export async function receiveMockReply(conversationId: string): Promise<Message>
 }
 
 export async function markRead(conversationId: string): Promise<void> {
+  if (isApiEnabled) {
+    await apiRequest(`/conversations/${conversationId}/read`, { method: 'POST' });
+    return;
+  }
+
   const conversation = conversations.find((item) => item.id === conversationId);
   if (conversation) conversation.unreadCount = 0;
 }
 
 export async function setTyping(conversationId: string, typing: boolean): Promise<void> {
+  if (isApiEnabled) {
+    await apiRequest(`/conversations/${conversationId}/typing`, {
+      method: 'POST',
+      body: { typing },
+    });
+    return;
+  }
+
   const conversation = conversations.find((item) => item.id === conversationId);
   if (conversation) conversation.typing = typing;
 }
 
 export async function blockConversation(conversationId: string): Promise<void> {
+  if (isApiEnabled) {
+    await apiRequest(`/conversations/${conversationId}`, { method: 'DELETE' });
+    return;
+  }
+
   conversations = conversations.filter((item) => item.id !== conversationId);
   await mockRequest(() => undefined, 300);
 }

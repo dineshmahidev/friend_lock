@@ -23,12 +23,12 @@ Everything above is already in `package.json`, so the next Codemagic build inclu
 
 | Need | Package | Why it waits |
 |---|---|---|
-| Audio / video calls, live rooms | `@livekit/react-native`, `@livekit/react-native-webrtc`, `livekit-client`, `@livekit/react-native-expo-plugin` | Needs a backend that mints LiveKit tokens (`POST /api/calls/token`). A native WebRTC link with no token issuer adds build risk without adding a working feature. `src/native/communication/livekitGateway.ts` holds the contract |
+| Audio / video calls, live rooms | `@livekit/react-native`, `@livekit/react-native-webrtc`, `livekit-client`, `@livekit/react-native-expo-plugin` | The backend token issuer now exists (`backend/`, `POST /api/calls/token`) and returns 503 until LiveKit keys are set. Only the native client package remains; install it when there is a real device to test WebRTC on. `src/native/communication/livekitGateway.ts` holds the contract |
 | Ringtone / call audio | `expo-audio` | Only useful once calls exist |
 | Incoming calls on lock screen | `react-native-callkeep` + FCM/APNs VoIP | Needs signing certificates and a push server |
 | Camera preview | handled by LiveKit's WebRTC view | No separate `expo-camera` needed for calls |
 
-When the backend exists, install them in one go:
+When you are ready to test real calls, install them in one go:
 
 ```bash
 npx expo install expo-audio

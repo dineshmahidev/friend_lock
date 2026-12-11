@@ -19,6 +19,7 @@ import { PrimaryButton } from '@/components/buttons/PrimaryButton';
 import { Chip } from '@/components/common/Chip';
 import { FormField } from '@/components/common/FormField';
 import { MockBadge } from '@/components/common/MockBadge';
+import { isApiEnabled } from '@/services/api/client';
 import { GenderPicker } from '@/components/profile/GenderPicker';
 import { INTERESTS } from '@/constants/interests';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -178,7 +179,7 @@ export default function ProfileSetupScreen() {
           >
             <View style={styles.titleRow}>
               <Text style={styles.title}>{STEP_TITLES[step]}</Text>
-              <MockBadge label="MOCK" />
+              {!isApiEnabled ? <MockBadge label="MOCK" /> : null}
             </View>
             <Text style={styles.subtitle}>
               {step === 0

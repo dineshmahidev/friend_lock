@@ -122,6 +122,9 @@ export type AuthSession = {
   phone: string;
   userId: string;
   profileComplete: boolean;
+  /** Bearer token issued by the Laravel API. Absent in mock mode. */
+  token?: string;
+  user?: User;
 };
 
 export type ProfileDraft = {

@@ -9,6 +9,7 @@ import { Chip } from '@/components/common/Chip';
 import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
 import { useAsync } from '@/hooks/useAsync';
+import { isApiEnabled } from '@/services/api/client';
 import { getCalls } from '@/services/calls/callService';
 import { ensureConversation } from '@/services/chat/chatService';
 import { colors, fonts, layout, radius, spacing, typography } from '@/theme';
@@ -109,7 +110,7 @@ export default function CallsScreen() {
         </ScrollView>
 
         <View style={styles.metaRow}>
-          <MockBadge label="MOCK CALLS" />
+          {!isApiEnabled ? <MockBadge label="MOCK CALLS" /> : null}
           <Text style={styles.metaText}>{filtered.length} recent</Text>
         </View>
 

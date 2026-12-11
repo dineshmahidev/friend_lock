@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/buttons/PrimaryButton';
 import { MockBadge } from '@/components/common/MockBadge';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { isApiEnabled } from '@/services/api/client';
 import { isValidPhone, sendOtp } from '@/services/auth/authService';
 import { colors, fonts, gradients, layout, radius, shadows, spacing, typography } from '@/theme';
 import { portrait } from '@/utils/images';
@@ -44,8 +45,11 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      await sendOtp(phone);
-      router.push({ pathname: '/(auth)/otp', params: { phone } });
+      const challenge = await sendOtp(phone);
+      router.push({
+        pathname: '/(auth)/otp',
+        params: { phone, debugCode: challenge.debugCode ?? '' },
+      });
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Could not send the code.');
     } finally {
@@ -53,10 +57,17 @@ export default function LoginScreen() {
     }
   };
 
-  /** Test shortcut: enter the app as the demo profile without an OTP. */
-  const onSkip = () => {
-    signInDemo();
-    router.replace('/(tabs)');
+  /** Test shortcut: enter the app as the seeded demo profile without an OTP. */
+  const onSkip = async () => {
+    setLoading(true);
+    try {
+      await signInDemo();
+      router.replace('/(tabs)');
+    } catch (skipError) {
+      setError(skipError instanceof Error ? skipError.message : 'Could not open the demo account.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -105,11 +116,12 @@ export default function LoginScreen() {
 
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Enter your number</Text>
-              <MockBadge label="MOCK OTP" />
+              {!isApiEnabled ? <MockBadge label="MOCK OTP" /> : null}
             </View>
             <Text style={styles.sheetSubtitle}>
-              We will text a 6-digit code. No SMS is sent in mock mode — use{' '}
-              <Text style={styles.code}>123456</Text>.
+              {isApiEnabled
+                ? 'We will send a 6-digit code over WhatsApp.'
+                : 'We will text a 6-digit code. No SMS is sent in mock mode — use 123456.'}
             </Text>
 
             <View style={[styles.inputRow, error ? styles.inputError : null]}>
@@ -145,7 +157,7 @@ export default function LoginScreen() {
             </Text>
 
             <Pressable
-              onPress={onSkip}
+              onPress={() => void onSkip()}
               style={styles.skipButton}
               accessibilityRole="button"
               accessibilityLabel="Skip sign in and open the home feed with the demo profile"

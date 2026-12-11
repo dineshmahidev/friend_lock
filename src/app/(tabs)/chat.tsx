@@ -11,6 +11,7 @@ import { MockBadge } from '@/components/common/MockBadge';
 import { SearchBar } from '@/components/common/SearchBar';
 import { useAsync } from '@/hooks/useAsync';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { isApiEnabled } from '@/services/api/client';
 import { getConversations } from '@/services/chat/chatService';
 import { colors, fonts, layout, radius, spacing, typography } from '@/theme';
 
@@ -93,7 +94,7 @@ export default function ChatListScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.metaRow}>
-          <MockBadge label="MOCK CHAT" />
+          {!isApiEnabled ? <MockBadge label="MOCK CHAT" /> : null}
           <Text style={styles.metaText}>Messages do not leave this device yet.</Text>
         </View>
 

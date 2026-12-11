@@ -19,7 +19,9 @@ import { Avatar } from '@/components/common/Avatar';
 import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MessageBubble } from '@/components/chat/MessageBubble';
 import { TypingIndicator } from '@/components/chat/TypingIndicator';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useAsync } from '@/hooks/useAsync';
+import { isApiEnabled } from '@/services/api/client';
 import {
   blockConversation,
   getConversation,
@@ -37,6 +39,8 @@ export default function ConversationScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const conversationId = id ?? '';
+  const { session } = useAuth();
+  const myId = session?.userId ?? 'me';
 
   const { data, loading, error } = useAsync(() => getConversation(conversationId), [conversationId]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -53,6 +57,22 @@ export default function ConversationScreen() {
     }
   }, [data]);
 
+  // Poll while the screen is open so messages sent from another device appear.
+  useEffect(() => {
+    if (!isApiEnabled || !conversationId) return;
+
+    const timer = setInterval(() => {
+      getConversation(conversationId)
+        .then((fresh) => {
+          setMessages(fresh.messages);
+          void markRead(conversationId);
+        })
+        .catch(() => undefined);
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [conversationId]);
+
   const scrollToEnd = useCallback(() => {
     listRef.current?.scrollToEnd({ animated: true });
   }, []);
@@ -64,11 +84,17 @@ export default function ConversationScreen() {
       try {
         const sent = await sendMessage(conversationId, input);
         setMessages((current) => [...current, sent]);
+
+        if (isApiEnabled) {
+          void notifyTyping(conversationId, false);
+          return;
+        }
+
         setTyping(true);
         await notifyTyping(conversationId, true);
         const reply = await receiveMockReply(conversationId);
         setTyping(false);
-        setMessages((current) => [...current, reply]);
+        if (reply) setMessages((current) => [...current, reply]);
       } catch (sendError) {
         Alert.alert('Message not sent', sendError instanceof Error ? sendError.message : 'Try again.');
       } finally {
@@ -226,7 +252,9 @@ export default function ConversationScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <MessageBubble message={item} isMine={item.senderId === 'me'} />}
+          renderItem={({ item }) => (
+            <MessageBubble message={item} isMine={item.senderId === myId || item.senderId === 'me'} />
+          )}
           contentContainerStyle={styles.messages}
           showsVerticalScrollIndicator={false}
           onContentSizeChange={scrollToEnd}
@@ -234,7 +262,11 @@ export default function ConversationScreen() {
             <EmptyState
               icon="hand-left-outline"
               title={`Say hi to ${participant.name}`}
-              message="You matched. One message is all it takes — this first hello is stored locally."
+              message={
+                isApiEnabled
+                  ? 'You matched. One message is all it takes.'
+                  : 'You matched. One message is all it takes — this first hello is stored locally.'
+              }
             />
           }
           ListFooterComponent={

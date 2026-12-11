@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/buttons/PrimaryButton';
 import { Avatar } from '@/components/common/Avatar';
 import { MockBadge } from '@/components/common/MockBadge';
+import { isApiEnabled } from '@/services/api/client';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { currentUser } from '@/data/mock';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -226,7 +227,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={styles.mockNote}>
-          <MockBadge label="MOCK SETTINGS" />
+          {!isApiEnabled ? <MockBadge label="MOCK SETTINGS" /> : null}
           <Text style={styles.mockText}>
             These switches only change local state. Saving them needs the Laravel endpoints in
             docs/BACKEND_API.md.

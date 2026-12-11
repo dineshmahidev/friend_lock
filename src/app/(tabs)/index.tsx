@@ -25,6 +25,7 @@ import { ProfileCard } from '@/components/cards/ProfileCard';
 import { GENDER_FILTERS, getInterest, INTERESTS } from '@/constants/interests';
 import { currentUser } from '@/data/mock';
 import { useDiscoverFeed } from '@/features/discover/useDiscoverFeed';
+import { isApiEnabled } from '@/services/api/client';
 import { colors, fonts, layout, radius, shadows, spacing, typography } from '@/theme';
 
 const { width, height } = Dimensions.get('window');
@@ -218,7 +219,7 @@ export default function DiscoverScreen() {
       {current ? (
         <>
           <View style={styles.counterRow}>
-            <MockBadge label="MOCK FEED" />
+            {!isApiEnabled ? <MockBadge label="MOCK FEED" /> : null}
             <Text style={styles.counterText}>
               {feed.stack.length} {feed.stack.length === 1 ? 'person' : 'people'} nearby
             </Text>

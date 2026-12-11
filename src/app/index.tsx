@@ -14,7 +14,7 @@ import { colors, fonts, gradients, radius, shadows, spacing } from '@/theme';
  */
 export default function SplashRoute() {
   const router = useRouter();
-  const { hasOnboarded, session } = useAuth();
+  const { hasOnboarded, session, restoring } = useAuth();
 
   const scale = useRef(new Animated.Value(0.82)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
@@ -45,12 +45,17 @@ export default function SplashRoute() {
         useNativeDriver: true,
       }),
     ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Wait for a stored session check, then route once the intro has played.
+  useEffect(() => {
+    if (restoring) return;
 
     const timer = setTimeout(() => router.replace(destination), 1900);
     return () => clearTimeout(timer);
-    // Only run the intro once; the destination is read from the latest render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoring]);
 
   return (
     <View style={styles.root}>

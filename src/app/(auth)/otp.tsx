@@ -16,6 +16,7 @@ import { PrimaryButton } from '@/components/buttons/PrimaryButton';
 import { MockBadge } from '@/components/common/MockBadge';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { MOCK_OTP } from '@/constants/interests';
+import { isApiEnabled } from '@/services/api/client';
 import { sendOtp } from '@/services/auth/authService';
 import { colors, fonts, layout, radius, spacing, typography } from '@/theme';
 
@@ -23,9 +24,13 @@ const CODE_LENGTH = 6;
 
 export default function OtpScreen() {
   const router = useRouter();
-  const { phone } = useLocalSearchParams<{ phone?: string }>();
+  const { phone, debugCode: initialDebugCode } = useLocalSearchParams<{
+    phone?: string;
+    debugCode?: string;
+  }>();
   const { signIn } = useAuth();
 
+  const [debugCode, setDebugCode] = useState(initialDebugCode ?? '');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -71,7 +76,8 @@ export default function OtpScreen() {
     if (secondsLeft > 0 || resending) return;
     setResending(true);
     try {
-      await sendOtp(phone ?? '');
+      const challenge = await sendOtp(phone ?? '');
+      if (challenge.debugCode) setDebugCode(challenge.debugCode);
       setSecondsLeft(45);
       setError(null);
     } catch (resendError) {
@@ -108,10 +114,17 @@ export default function OtpScreen() {
             <Text style={styles.phone}>+91 {phone ?? '—'}</Text>
           </Text>
 
-          <View style={styles.mockRow}>
-            <MockBadge />
-            <Text style={styles.mockText}>Mock code: {MOCK_OTP}</Text>
-          </View>
+          {!isApiEnabled ? (
+            <View style={styles.mockRow}>
+              <MockBadge />
+              <Text style={styles.mockText}>Mock code: {MOCK_OTP}</Text>
+            </View>
+          ) : debugCode ? (
+            <View style={styles.mockRow}>
+              <MockBadge label="DEV CODE" />
+              <Text style={styles.mockText}>Local test code: {debugCode}</Text>
+            </View>
+          ) : null}
 
           <Pressable onPress={() => inputRef.current?.focus()} style={styles.boxes}>
             {Array.from({ length: CODE_LENGTH }).map((_, index) => {

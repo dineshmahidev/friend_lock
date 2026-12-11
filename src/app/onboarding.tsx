@@ -32,9 +32,13 @@ export default function OnboardingScreen() {
   };
 
   /** Test shortcut: Skip jumps straight to the home feed with the demo profile. */
-  const skip = () => {
-    signInDemo();
-    router.replace('/(tabs)');
+  const skip = async () => {
+    try {
+      await signInDemo();
+      router.replace('/(tabs)');
+    } catch {
+      // Demo account unavailable (API offline) — stay here so the user can retry.
+    }
   };
 
   const next = () => {
@@ -59,7 +63,7 @@ export default function OnboardingScreen() {
             </LinearGradient>
             <Text style={styles.brandText}>FRIEND LOCK</Text>
           </View>
-          <Pressable onPress={skip} hitSlop={10} accessibilityRole="button" accessibilityLabel="Skip intro and open the home feed">
+          <Pressable onPress={() => void skip()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Skip intro and open the home feed">
             <Text style={styles.skip}>Skip</Text>
           </Pressable>
         </View>

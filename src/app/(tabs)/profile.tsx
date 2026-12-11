@@ -12,11 +12,12 @@ import { Chip } from '@/components/common/Chip';
 import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
 import { getInterest } from '@/constants/interests';
-import { walletBalance } from '@/data/mock';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAsync } from '@/hooks/useAsync';
+import { isApiEnabled } from '@/services/api/client';
 import { getLikes } from '@/services/discover/discoverService';
 import { getProfile } from '@/services/users/userService';
+import { getWallet } from '@/services/wallet/walletService';
 import { colors, fill, fonts, gradients, layout, radius, shadows, spacing, typography } from '@/theme';
 
 const TOP_UP_AMOUNTS = [100, 250, 500, 1000] as const;
@@ -60,12 +61,16 @@ export default function ProfileScreen() {
   const [topUpAmount, setTopUpAmount] = useState<number>(TOP_UP_AMOUNTS[2]);
   const profileState = useAsync(getProfile, []);
   const likesState = useAsync(getLikes, []);
+  const walletState = useAsync(getWallet, []);
   const { reload } = profileState;
+  const reloadWallet = walletState.reload;
+  const balance = walletState.data?.balance ?? 0;
 
   useFocusEffect(
     useCallback(() => {
       reload();
-    }, [reload]),
+      reloadWallet();
+    }, [reload, reloadWallet]),
   );
 
   const profile = profileState.data;
@@ -97,10 +102,10 @@ export default function ProfileScreen() {
             onPress={() => setShowWallet(true)}
             style={({ pressed }) => [styles.wallet, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
-            accessibilityLabel={`Wallet balance ${walletBalance} rupees. Open top up`}
+            accessibilityLabel={`Wallet balance ${balance} rupees. Open top up`}
           >
             <Ionicons name="wallet" size={13} color={colors.primary} />
-            <Text style={styles.walletText}>₹{walletBalance}</Text>
+            <Text style={styles.walletText}>₹{balance}</Text>
             <Ionicons name="chevron-down" size={11} color={colors.textMuted} />
           </Pressable>
           <Pressable
@@ -184,7 +189,7 @@ export default function ProfileScreen() {
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>About</Text>
-                <MockBadge label="LOCAL DATA" />
+                {!isApiEnabled ? <MockBadge label="LOCAL DATA" /> : null}
               </View>
               <Text style={styles.bio}>{profile.bio}</Text>
             </View>
@@ -236,7 +241,9 @@ export default function ProfileScreen() {
               />
             </View>
 
-            <Text style={styles.version}>FRIEND LOCK v1.0.0 · Expo SDK 58 · mock build</Text>
+            <Text style={styles.version}>
+              FRIEND LOCK v1.0.0 · Expo SDK 58 · {isApiEnabled ? 'connected build' : 'mock build'}
+            </Text>
           </>
         ) : null}
       </ScrollView>
@@ -263,7 +270,7 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.walletHeroLabel}>Current balance</Text>
-                <Text style={styles.walletHeroValue}>₹{walletBalance}</Text>
+                <Text style={styles.walletHeroValue}>₹{balance}</Text>
               </View>
               <MockBadge label="MOCK" />
             </View>
@@ -290,7 +297,9 @@ export default function ProfileScreen() {
 
             <PrimaryButton label={`Top up ₹${topUpAmount}`} disabled onPress={() => {}} />
             <Text style={styles.walletNote}>
-              Payments are not connected yet — amounts are demo values until the backend lands.
+              {isApiEnabled
+                ? 'The balance is live from the API. Top-up stays disabled until Google Play purchase verification is enabled on the backend.'
+                : 'Payments are not connected yet — amounts are demo values until the backend is configured.'}
             </Text>
           </Pressable>
         </Pressable>

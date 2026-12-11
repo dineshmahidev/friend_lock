@@ -9,6 +9,7 @@ import { Chip } from '@/components/common/Chip';
 import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
 import { useAsync } from '@/hooks/useAsync';
+import { isApiEnabled } from '@/services/api/client';
 import { getRooms } from '@/services/live/liveService';
 import { colors, fonts, layout, radius, shadows, spacing, typography } from '@/theme';
 import type { LiveRoomCategory } from '@/types';
@@ -72,7 +73,7 @@ export default function LiveScreen() {
         </ScrollView>
 
         <View style={styles.metaRow}>
-          <MockBadge label="MOCK ROOMS" />
+          {!isApiEnabled ? <MockBadge label="MOCK ROOMS" /> : null}
           <Text style={styles.metaText}>{liveCount} live now · audio only</Text>
         </View>
 

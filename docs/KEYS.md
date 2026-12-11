@@ -17,8 +17,9 @@ Two kinds of values:
 |---|---|---|
 | `EXPO_PUBLIC_API_BASE_URL` | Your Laravel host, e.g. `https://api.friendlock.app/api` | `.env` + Codemagic |
 
-Local Laravel: use the PC's LAN IP, not `localhost` — a phone cannot reach the laptop's
-localhost. Example `http://192.168.1.10:8000/api`.
+Local Laravel (`backend/`): use the PC's LAN IP, not `localhost` — a phone cannot reach
+the laptop's localhost. Example `http://192.168.1.10:8000/api`. Start it with
+`php artisan serve --host=0.0.0.0 --port=8000` from `backend/`.
 
 ---
 
@@ -26,14 +27,15 @@ localhost. Example `http://192.168.1.10:8000/api`.
 
 | Item | Where to get it | Where it goes |
 |---|---|---|
-| `LIVEKIT_URL` | [cloud.livekit.io](https://cloud.livekit.io) → project → Settings → Keys (looks like `wss://xxxx.livekit.cloud`) | Backend `.env` **and** `EXPO_PUBLIC_LIVEKIT_URL` |
-| `LIVEKIT_API_KEY` | same page → API keys | Backend `.env` only (secret-ish) |
-| `LIVEKIT_API_SECRET` | same page, shown once | Backend `.env` only — **never** `EXPO_PUBLIC_` |
-| Token endpoint | You write it: `POST /api/calls/token` returns `{ token, url }` | `EXPO_PUBLIC_LIVEKIT_TOKEN_URL` |
+| `LIVEKIT_URL` | [cloud.livekit.io](https://cloud.livekit.io) → project → Settings → Keys (looks like `wss://xxxx.livekit.cloud`) | `backend/.env` **and** `EXPO_PUBLIC_LIVEKIT_URL` |
+| `LIVEKIT_API_KEY` | same page → API keys | `backend/.env` only (secret-ish) |
+| `LIVEKIT_API_SECRET` | same page, shown once | `backend/.env` only — **never** `EXPO_PUBLIC_` |
+| Token endpoint | Already implemented in `backend/`: `POST /api/calls/token` returns `{ token, url, roomName, expiresIn }` | `EXPO_PUBLIC_LIVEKIT_TOKEN_URL` |
 
 Flow: app asks your backend for a token → backend signs it with the API key/secret → app
 joins the room with `@livekit/react-native` (see `docs/NATIVE_MODULES.md`). The app never
-holds the secret.
+holds the secret. The backend endpoint is done; the native LiveKit client package is the
+remaining installation step.
 
 ---
 
@@ -57,6 +59,11 @@ button stays disabled until this is wired.
 
 | Item | Where to get it | Where it goes |
 |---|---|---|
+| WhatsApp Cloud API app | [developers.facebook.com](https://developers.facebook.com) → Create app → WhatsApp → API setup | `backend/.env` |
+| `WHATSAPP_TOKEN` | WhatsApp → API setup → temporary/permanent access token | `backend/.env` only |
+| `WHATSAPP_PHONE_ID` | WhatsApp → API setup → phone number ID | `backend/.env` only |
+| `WHATSAPP_TEMPLATE` | WhatsApp Manager → Message templates → OTP template name (e.g. `friend_lock_otp`) | `backend/.env` |
+| `WHATSAPP_DRIVER` | `log` for local development (codes go to `storage/logs/laravel.log`) or `meta` for real delivery | `backend/.env` |
 | Provider account (MSG91 / Twilio / Gupshup / Interakt) | Provider dashboard | — |
 | API key / auth token | Provider dashboard → API keys | Backend `.env` (`WHATSAPP_API_KEY`) |
 | WhatsApp sender / template id | Provider dashboard → approved templates | Backend `.env` (`WHATSAPP_SENDER_ID`, `WHATSAPP_OTP_TEMPLATE_ID`) |

@@ -1,11 +1,12 @@
 # FRIEND LOCK — Master Plan
 
-Friendship & social discovery mobile app. **Frontend only** (React Native + Expo SDK 58).
-The Laravel backend is a separate project and is **not** part of this repository.
+Friendship & social discovery mobile app: React Native + Expo SDK 58 client with a
+Laravel 12 JSON API in [`backend/`](backend/).
 
 - Expo SDK: **58** (`expo ~58.1.2`, React Native 0.88, React 19.3)
 - Language: **TypeScript** (strict)
 - Routing: **Expo Router** (`src/app/` — file based routes)
+- Backend: **Laravel 12** + Sanctum tokens + LiveKit PHP SDK (`backend/`, SQLite locally)
 - Design reference: supplied mobile mockup (dark charcoal stage, white floating cards,
   vibrant portraits, pill controls, pink/violet/cyan/coral accents)
 
@@ -15,16 +16,19 @@ The Laravel backend is a separate project and is **not** part of this repository
 
 | Area | Status |
 |---|---|
-| PART A — Expo-only app | **Implemented** |
+| PART A — Expo app screens + design system | **Implemented** |
+| Laravel API (`backend/`) — auth, profiles, discover, likes, chat, calls log, rooms, notifications, wallet, safety | **Implemented, 19 feature tests passing** |
+| App ↔ API wiring (`src/services/*`) | **Implemented** — active when `EXPO_PUBLIC_API_BASE_URL` is set, mock fallback otherwise |
 | PART B — Development build (dev client, notifications, location, secure storage, Play Billing) | **Installed, build not yet run on Codemagic** |
-| LiveKit audio/video, CallKit, FCM push | **Planned** — needs backend token issuer + credentials |
+| LiveKit native client, CallKit, FCM push | **Not installed** — backend token issuer is ready; client packages need a real-device call test |
 | TypeScript check (`npm run typecheck`) | Passing |
 | Physical Android test | Not run here (no device attached) |
 
-Current milestone: **dev-build ready** — all screens, design system, mock service layer and
-mock auth are in place, and the native modules above are linked. Build a debug APK from
-Codemagic, install it, then open **Settings → Environment check** to confirm keys.
-Expo Go no longer has the required native modules.
+Current milestone: **API-connected dev build** — screens, design system, Laravel API and
+native modules for notifications/location/secure storage/billing are in place. Build a
+debug APK from Codemagic, point `.env` at the Laravel host, install it, then open
+**Settings → Environment check** to confirm keys. Expo Go no longer has the required
+native modules.
 
 ## 2. Feature matrix
 
@@ -53,13 +57,19 @@ Expo Go no longer has the required native modules.
 | Live audio rooms (real) | No | Yes | Planned — PART B (LiveKit SFU) |
 | Push notifications (real) | No | Yes* | Planned — PART B (*remote push needs a dev/standalone build) |
 
-**Nothing in PART A talks to a server.** Every score, message and room comes from
-`src/data/mock.ts` behind a service interface, so swapping in the Laravel API means
-editing `src/services/*` only.
+Every screen reads through `src/services/*`. With `EXPO_PUBLIC_API_BASE_URL` those
+services call the Laravel API; without it they return `src/data/mock.ts`, so the UI can
+still be reviewed offline. Calls audio and push delivery remain the two features that
+need more native work (see the feature matrix).
 
 ## 3. Project structure (as built)
 
 ```text
+backend/                   # Laravel 12 API (Sanctum, LiveKit SDK, seeders, tests)
+  app/Http/Controllers/Api/  # auth, profile, discover, likes, chat, calls, rooms, wallet, safety
+  app/Services/              # OTP/WhatsApp sender, LiveKit token issuer
+  database/seeders/          # demo account + 10 people, chat, likes, calls, rooms
+  routes/api.php
 src/
   app/                     # Expo Router routes (file based)
     _layout.tsx            # fonts, providers, dark theme, stack
@@ -154,31 +164,53 @@ hardcode hex values. See `docs/DESIGN_SYSTEM.md`.
 10. ✅ Calls tab (mock call log replacing the Live tab).
 11. ✅ Settings.
 12. ✅ `npx tsc --noEmit`.
-13. ⏳ Physical Android test (run `npm start`, scan QR with Expo Go).
-14. ⏳ PART B native integration — only after step 13 passes.
+13. ✅ Laravel API in `backend/` — auth, profiles, discover, likes/matches, chat, call log,
+    LiveKit token endpoint, live rooms, notifications, wallet, blocks/reports + tests.
+14. ✅ Wired `src/services/*` and `AuthProvider` to the API with SecureStore token restore
+    and mock fallback.
+15. ⏳ Physical Android/dev-build test (no device attached in this environment).
+16. ⏳ LiveKit native client + push credentials — after a real-device call test.
 
 ## 7. Run & verify
 
 ```bash
-npm install          # already installed in this working copy
-npm run typecheck    # tsc --noEmit  → passes
-npm start            # Expo dev server, scan the QR with Expo Go (Android/iOS)
+# 1. API
+cd backend
+php artisan migrate:fresh --seed
+php artisan serve --host=0.0.0.0 --port=8000
+
+# 2. App (new terminal, repo root)
+#    .env → EXPO_PUBLIC_API_BASE_URL=http://<your-lan-ip>:8000/api
+npm start
 ```
 
-Checks run for this milestone: `npx tsc --noEmit` (clean), `npx expo-doctor` (20/20 checks
-passed), `npx expo export --platform android` (bundle built, routes resolved).
+With the API running, login uses real OTP rows: in local mode `POST /auth/otp/send` returns
+the code and the OTP screen shows it as a DEV CODE. **Skip for now** signs into the seeded
+demo account (`9876543210`) instead of faking a local session. Remove
+`EXPO_PUBLIC_API_BASE_URL` to fall back to mock data (`123456`).
+
+Checks run for this milestone: `npx tsc --noEmit` (clean), `php artisan test` (19 passed),
+`curl` smoke tests against `php artisan serve` (demo login, `/me`, discover, conversations,
+send message, OTP send, wallet, 503 from the unconfigured LiveKit token endpoint).
 A physical device test has **not** been run from this environment.
 
-Demo path: Onboarding → phone `9876543210` → mock OTP `123456` → profile setup (or
-"Use the demo profile" on step 1) → Discover → Likes / Chat / Calls / Profile → Settings.
+Demo path: Onboarding → phone `9876543210` → OTP (from the API response in local mode) →
+profile setup → Discover → Likes / Chat / Calls / Profile → Settings.
 
 ## 8. Known limits / next steps
 
-- Mock session is **in memory**: reloading the app returns to onboarding. No token storage yet.
-- Mock OTP accepts `123456`; the screen shows a `MOCK` badge and the dev code hint.
-- Chat has no socket layer — sending appends locally and a scripted mock reply arrives.
-- Images are remote Unsplash URLs (require network). Replace with backend CDN URLs later.
-- No analytics, no AI, no paid services, no payment SDK.
+- Chat uses **5-second polling**, not websockets. Laravel Reverb + a `MessageSent`
+  broadcast is the next step; the typing endpoint is ready for it.
+- Calls audio needs the **LiveKit native client** (`@livekit/react-native`). The backend
+token endpoint is finished and returns 503 until `LIVEKIT_*` keys are set.
+- Push delivery needs FCM/APNs credentials; `/api/devices` already stores tokens.
+- OTP delivery defaults to the **log driver**; set `WHATSAPP_DRIVER=meta` plus a verified
+  WhatsApp Business number and approved template for real messages.
+- Wallet top-up credits coins **without Play purchase verification**; keep the button
+  disabled until server-side verification exists.
+- Images are remote Unsplash URLs (require network). Seeded data can be swapped for
+  uploaded photos later.
+- No analytics, no AI, no paid services enabled in the app.
 - `npm audit` reports 3 moderate issues in Expo's transitive toolchain (not app code).
 
 PART B summary (details in `docs/NATIVE_MODULES.md`): LiveKit audio/video/rooms, incoming
