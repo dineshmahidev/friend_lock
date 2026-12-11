@@ -43,4 +43,17 @@ return [
         ],
     ],
 
+    'livekit' => [
+        'url' => env('LIVEKIT_URL'),
+        'api_key' => env('LIVEKIT_API_KEY'),
+        'api_secret' => env('LIVEKIT_API_SECRET'),
+        'ttl' => (int) env('LIVEKIT_TOKEN_TTL', 3600),
+    ],
+
+    'expo' => [
+        'push_enabled' => (bool) env('EXPO_PUSH_ENABLED', false),
+        'push_url' => env('EXPO_PUSH_URL', 'https://exp.host/--/api/v2/push/send'),
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+    ],
+
 ];

@@ -13,6 +13,8 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { IncomingCallWatcher } from '@/features/calls/IncomingCallWatcher';
+import { PushInitializer } from '@/features/notifications/PushInitializer';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -39,6 +41,8 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
+        <IncomingCallWatcher />
+        <PushInitializer />
         <StatusBar style="light" />
         <Stack
           screenOptions={{
@@ -54,6 +58,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)/profile-setup" />
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="chat/[id]" />
+          <Stack.Screen name="call/[id]" />
           <Stack.Screen name="live/[id]" />
           <Stack.Screen name="settings/index" />
           <Stack.Screen name="settings/blocked" />

@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -29,8 +30,10 @@ import {
   receiveMockReply,
   sendMessage,
   setTyping as notifyTyping,
+  uploadMedia,
 } from '@/services/chat/chatService';
 import { reportUser } from '@/services/users/userService';
+import { startCall } from '@/services/calls/callService';
 import { colors, fonts, radius, spacing } from '@/theme';
 import type { Message } from '@/types';
 
@@ -45,6 +48,9 @@ export default function ConversationScreen() {
   const { data, loading, error } = useAsync(() => getConversation(conversationId), [conversationId]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
+  const [recording, setRecording] = useState(false);
+  const recordStartRef = useRef<number>(0);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [typing, setTyping] = useState(false);
   const [sending, setSending] = useState(false);
   const listRef = useRef<FlatList<Message>>(null);
@@ -78,7 +84,7 @@ export default function ConversationScreen() {
   }, []);
 
   const deliver = useCallback(
-    async (input: { kind: 'text' | 'image'; text?: string; imageUri?: string }) => {
+    async (input: { kind: 'text' | 'image' | 'voice'; text?: string; imageUri?: string; audioUri?: string; durationSec?: number }) => {
       if (!conversationId) return;
       setSending(true);
       try {
@@ -121,8 +127,65 @@ export default function ConversationScreen() {
       mediaTypes: ['images'],
       quality: 0.7,
     });
-    if (!result.canceled && result.assets[0]) {
-      void deliver({ kind: 'image', imageUri: result.assets[0].uri });
+    if (result.canceled || !result.assets[0]) return;
+    try {
+      const remoteUrl = await uploadMedia(result.assets[0].uri, 'image');
+      void deliver({ kind: 'image', imageUri: remoteUrl });
+    } catch (uploadError) {
+      Alert.alert('Upload failed', uploadError instanceof Error ? uploadError.message : 'Try again.');
+    }
+  };
+
+  const startRecording = async () => {
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Microphone access is off', 'Enable microphone access to record a voice note.');
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recordStartRef.current = Date.now();
+      recorder.record();
+      setRecording(true);
+    } catch (recordError) {
+      Alert.alert('Could not record', recordError instanceof Error ? recordError.message : 'Try again.');
+    }
+  };
+
+  const stopRecording = async () => {
+    setRecording(false);
+    try {
+      await recorder.stop();
+      const uri = recorder.uri;
+      if (!uri) return;
+      const durationSec = Math.max(1, Math.round((Date.now() - recordStartRef.current) / 1000));
+      setSending(true);
+      const remoteUrl = await uploadMedia(uri, 'audio');
+      await deliver({ kind: 'voice', audioUri: remoteUrl, durationSec });
+    } catch (recordError) {
+      Alert.alert('Voice note not sent', recordError instanceof Error ? recordError.message : 'Try again.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const beginCall = async (type: 'voice' | 'video') => {
+    if (!participant) return;
+    try {
+      const result = await startCall(participant.id, type);
+      router.push({
+        pathname: '/call/[id]',
+        params: {
+          id: result.roomName,
+          kind: type === 'video' ? 'video' : 'audio',
+          callId: result.callId,
+          userId: participant.id,
+          name: participant.name,
+        },
+      });
+    } catch (callError) {
+      Alert.alert('Call unavailable', callError instanceof Error ? callError.message : 'Try again.');
     }
   };
 
@@ -229,14 +292,14 @@ export default function ConversationScreen() {
 
           <View style={styles.headerActions}>
             <Pressable
-              onPress={() => explainNativeFeature('Audio call')}
+              onPress={() => void beginCall('voice')}
               style={styles.headerButton}
               accessibilityLabel="Audio call"
             >
               <Ionicons name="call-outline" size={18} color={colors.textOnDark} />
             </Pressable>
             <Pressable
-              onPress={() => explainNativeFeature('Video call')}
+              onPress={() => void beginCall('video')}
               style={styles.headerButton}
               accessibilityLabel="Video call"
             >
@@ -299,17 +362,15 @@ export default function ConversationScreen() {
               maxLength={500}
             />
             <Pressable
-              onPress={() =>
-                Alert.alert(
-                  'Voice notes',
-                  'Recording needs microphone permissions and an audio module (PART B). ' +
-                    'Voice bubbles in this chat are mock previews.',
-                )
-              }
+              onPress={() => (recording ? void stopRecording() : void startRecording())}
               hitSlop={8}
               accessibilityLabel="Record a voice note"
             >
-              <Ionicons name="mic-outline" size={20} color={colors.textSecondary} />
+              <Ionicons
+                name={recording ? 'stop-circle' : 'mic-outline'}
+                size={20}
+                color={recording ? colors.error : colors.textSecondary}
+              />
             </Pressable>
           </View>
 

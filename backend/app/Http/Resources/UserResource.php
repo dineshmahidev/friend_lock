@@ -36,6 +36,7 @@ class UserResource
             'verified' => (bool) $user->verified,
             'lastActive' => $this->lastActive(),
             'locationShared' => $user->latitude !== null && $user->longitude !== null,
+            'preferences' => $user->preferences ?? [],
         ];
     }
 

@@ -10,7 +10,7 @@ import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
 import { useAsync } from '@/hooks/useAsync';
 import { isApiEnabled } from '@/services/api/client';
-import { getCalls } from '@/services/calls/callService';
+import { getCalls, startCall } from '@/services/calls/callService';
 import { ensureConversation } from '@/services/chat/chatService';
 import { colors, fonts, layout, radius, spacing, typography } from '@/theme';
 import type { CallDirection, CallEntry } from '@/types';
@@ -45,6 +45,24 @@ export default function CallsScreen() {
     [calls, filter],
   );
 
+  const startOutgoingCall = async (userId: string, userName: string, type: 'voice' | 'video' = 'voice') => {
+    try {
+      const result = await startCall(userId, type);
+      router.push({
+        pathname: '/call/[id]',
+        params: {
+          id: result.roomName,
+          kind: type === 'video' ? 'video' : 'audio',
+          callId: result.callId,
+          userId,
+          name: userName,
+        },
+      });
+    } catch (callError) {
+      Alert.alert('Call unavailable', callError instanceof Error ? callError.message : 'Try again.');
+    }
+  };
+
   const openChat = async (userId: string) => {
     try {
       const conversation = await ensureConversation(userId);
@@ -74,11 +92,10 @@ export default function CallsScreen() {
         </View>
         <Pressable
           onPress={() =>
-            Alert.alert(
-              'New call',
-              'Dialling needs a native build with CallKit + LiveKit (PART B). ' +
-                'Start a chat instead and voice notes work today.',
-            )
+            Alert.alert('New call', 'Pick a person from your chats to call.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open chats', onPress: () => router.push('/(tabs)/chat') },
+            ])
           }
           style={({ pressed }) => [styles.newCall, pressed && { opacity: 0.85 }]}
         >
@@ -136,7 +153,7 @@ export default function CallsScreen() {
                 <CallRow
                   call={call}
                   onPress={() => void openChat(call.user.id)}
-                  onCall={() => explainCall(call)}
+                  onCall={() => void startOutgoingCall(call.user.id, call.user.name, call.type === 'video' ? 'video' : 'voice')}
                 />
               </View>
             ))}

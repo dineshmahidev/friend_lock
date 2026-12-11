@@ -26,7 +26,11 @@
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH_CONNECT"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#34343B",
@@ -79,7 +83,22 @@
           "color": "#E84AAE",
           "defaultChannel": "messages"
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "FRIEND LOCK uses the microphone for voice notes and audio calls.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "android": { "audioType": "communication" },
+          "ios": { "enableMultitaskingCameraAccess": false }
+        }
+      ],
+      "@config-plugins/react-native-webrtc"
     ]
   }
 }

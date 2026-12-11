@@ -114,6 +114,15 @@ export async function deleteAccount(): Promise<void> {
   await mockRequest(() => undefined, 600);
 }
 
+export async function updatePreferences(preferences: Record<string, boolean>): Promise<void> {
+  if (isApiEnabled) {
+    await apiRequest('/me/preferences', { method: 'PATCH', body: preferences });
+    return;
+  }
+
+  await mockRequest(() => undefined, 200);
+}
+
 export async function reportUser(userId: string, reason: string): Promise<void> {
   if (!reason.trim()) throw new ApiError('Choose a reason before submitting.', 'invalid_reason');
 

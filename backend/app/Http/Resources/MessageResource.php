@@ -15,6 +15,7 @@ class MessageResource
             'kind' => $message->kind,
             'text' => $message->text,
             'imageUri' => $message->image_url,
+            'audioUri' => $message->audio_url,
             'durationSec' => $message->duration_sec,
             'createdAt' => $message->created_at?->toIso8601String(),
             'status' => $message->read_at !== null

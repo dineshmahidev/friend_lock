@@ -14,6 +14,17 @@ class AppNotification extends Model
         return ['read_at' => 'datetime'];
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (self $notification): void {
+            try {
+                app(\App\Services\PushService::class)->send($notification->load('user'));
+            } catch (\Throwable $error) {
+                \Illuminate\Support\Facades\Log::warning('Push dispatch failed: '.$error->getMessage());
+            }
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

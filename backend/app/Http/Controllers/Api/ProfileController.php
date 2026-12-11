@@ -76,6 +76,24 @@ class ProfileController extends Controller
         return response()->json(UserResource::make($user->fresh()));
     }
 
+    public function updatePreferences(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'likes' => ['sometimes', 'boolean'],
+            'messages' => ['sometimes', 'boolean'],
+            'rooms' => ['sometimes', 'boolean'],
+            'showDistance' => ['sometimes', 'boolean'],
+            'showOnline' => ['sometimes', 'boolean'],
+        ]);
+
+        $user = $request->user();
+        $current = $user->preferences ?? [];
+        $current = array_merge($current, $data);
+        $user->forceFill(['preferences' => $current])->save();
+
+        return response()->json(['preferences' => $user->fresh()->preferences ?? []]);
+    }
+
     public function showUser(Request $request, User $user): JsonResponse
     {
         abort_if($request->user()->hasBlocked($user->id) || $request->user()->isBlockedBy($user->id), 404);

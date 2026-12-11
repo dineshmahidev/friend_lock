@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DiscoverController;
 use App\Http\Controllers\Api\LikeController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\LiveRoomController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
@@ -28,6 +29,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [ProfileController::class, 'show']);
     Route::patch('/me', [ProfileController::class, 'update']);
     Route::post('/me/photo', [ProfileController::class, 'updatePhoto']);
+    Route::patch('/me/preferences', [ProfileController::class, 'updatePreferences']);
+    Route::post('/media', [MediaController::class, 'store']);
     Route::get('/users/{user}', [ProfileController::class, 'showUser']);
 
     Route::get('/discover', [DiscoverController::class, 'index']);
@@ -45,7 +48,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/conversations/{conversation}/typing', [ConversationController::class, 'typing']);
 
     Route::get('/calls/history', [CallController::class, 'history']);
+    Route::get('/calls/incoming', [CallController::class, 'incoming']);
     Route::post('/calls/token', [CallController::class, 'token']);
+    Route::post('/calls/invite', [CallController::class, 'invite']);
+    Route::post('/calls/{call}/accept', [CallController::class, 'accept']);
+    Route::post('/calls/{call}/decline', [CallController::class, 'decline']);
+    Route::post('/calls/{call}/cancel', [CallController::class, 'cancel']);
     Route::post('/calls/log', [CallController::class, 'log']);
 
     Route::get('/live/rooms', [LiveRoomController::class, 'index']);

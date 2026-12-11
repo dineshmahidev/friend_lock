@@ -65,6 +65,7 @@ export type Message = {
   kind: MessageKind;
   text?: string;
   imageUri?: string;
+  audioUri?: string;
   durationSec?: number;
   createdAt: string;
   status: MessageStatus;
@@ -93,6 +94,9 @@ export type CallEntry = {
   createdAt: string;
   /** 0 for missed calls. */
   durationSec: number;
+  /** Present when the backend created a joinable LiveKit room. */
+  roomName?: string;
+  status?: 'ringing' | 'accepted' | 'ended' | 'missed' | 'rejected' | 'cancelled';
 };
 
 export type LiveRoomCategory = 'all' | 'music' | 'talk' | 'games' | 'wellness' | 'late-night';

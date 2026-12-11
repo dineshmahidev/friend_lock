@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -16,7 +17,7 @@ class User extends Authenticatable
     protected $fillable = [
         'phone', 'name', 'email', 'password', 'gender', 'birthdate', 'bio', 'city',
         'avatar_url', 'photos', 'interests', 'latitude', 'longitude', 'online', 'verified',
-        'is_premium', 'coins', 'profile_completed', 'last_active_at',
+        'is_premium', 'coins', 'preferences', 'profile_completed', 'last_active_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -34,6 +35,7 @@ class User extends Authenticatable
             'online' => 'boolean',
             'verified' => 'boolean',
             'is_premium' => 'boolean',
+            'preferences' => 'array',
             'profile_completed' => 'boolean',
             'last_active_at' => 'datetime',
         ];
@@ -83,6 +85,11 @@ class User extends Authenticatable
         $blockedBy = Block::query()->where('blocked_id', $this->id)->pluck('blocker_id')->all();
 
         return array_values(array_unique([...$blocked, ...$blockedBy]));
+    }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
     }
 
     public function blockedUsers(): BelongsToMany

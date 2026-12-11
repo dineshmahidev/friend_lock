@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useAudioPlayer } from 'expo-audio';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, gradients, radius, spacing } from '@/theme';
 import type { Message } from '@/types';
@@ -13,6 +14,16 @@ type MessageBubbleProps = {
 };
 
 export function MessageBubble({ message, isMine }: MessageBubbleProps) {
+  const player = useAudioPlayer(message.kind === 'voice' && message.audioUri ? message.audioUri : null);
+  const playVoice = () => {
+    try {
+      player.seekTo(0);
+      player.play();
+    } catch {
+      // ignore
+    }
+  };
+
   const bubbleStyle = [
     styles.bubble,
     isMine ? styles.mineBubble : styles.theirsBubble,
@@ -47,7 +58,7 @@ export function MessageBubble({ message, isMine }: MessageBubbleProps) {
         ) : null}
 
         {message.kind === 'voice' ? (
-          <View style={styles.voice}>
+          <Pressable onPress={playVoice} style={styles.voice}>
             <View style={[styles.play, isMine ? styles.playMine : styles.playTheirs]}>
               <Ionicons
                 name="play"
@@ -72,7 +83,7 @@ export function MessageBubble({ message, isMine }: MessageBubbleProps) {
             <Text style={[styles.duration, isMine && { color: 'rgba(255,255,255,0.9)' }]}>
               {formatDuration(message.durationSec ?? 0)}
             </Text>
-          </View>
+          </Pressable>
         ) : null}
       </View>
 

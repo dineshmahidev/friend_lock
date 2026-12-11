@@ -1,5 +1,28 @@
 import { conversationSeeds, findUser } from '@/data/mock';
 import { ApiError, apiRequest, isApiEnabled, mockRequest, sleep } from '@/services/api/client';
+
+/** Uploads a chat attachment and returns its remote URL. */
+export async function uploadMedia(uri: string, kind: 'image' | 'audio'): Promise<string> {
+  if (!isApiEnabled) return uri;
+
+  const form = new FormData();
+  const name = uri.split('/').pop() ?? (kind === 'audio' ? 'voice.m4a' : 'photo.jpg');
+  const extension = name.split('.').pop()?.toLowerCase() ?? (kind === 'audio' ? 'm4a' : 'jpg');
+  const type =
+    kind === 'audio'
+      ? extension === 'wav'
+        ? 'audio/wav'
+        : 'audio/m4a'
+      : extension === 'png'
+        ? 'image/png'
+        : 'image/jpeg';
+
+  form.append('kind', kind);
+  form.append('file', { uri, name, type } as unknown as Blob);
+
+  const response = await apiRequest<{ url: string }>('/media', { method: 'POST', form });
+  return response.url;
+}
 import type { Conversation, Message, MessageKind } from '@/types';
 
 /**
@@ -74,6 +97,7 @@ type SendInput = {
   kind: MessageKind;
   text?: string;
   imageUri?: string;
+  audioUri?: string;
   durationSec?: number;
 };
 
@@ -89,6 +113,7 @@ export async function sendMessage(conversationId: string, input: SendInput): Pro
         kind: input.kind,
         text: input.text?.trim(),
         imageUrl: input.imageUri && /^https?:\/\//i.test(input.imageUri) ? input.imageUri : undefined,
+        audioUrl: input.audioUri && /^https?:\/\//i.test(input.audioUri) ? input.audioUri : undefined,
         durationSec: input.durationSec,
       },
     });
@@ -105,6 +130,7 @@ export async function sendMessage(conversationId: string, input: SendInput): Pro
     kind: input.kind,
     text: input.text?.trim(),
     imageUri: input.imageUri,
+    audioUri: input.audioUri,
     durationSec: input.durationSec,
     createdAt: new Date().toISOString(),
     status: 'sent',

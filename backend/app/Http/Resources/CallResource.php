@@ -24,6 +24,8 @@ class CallResource
             'type' => $call->type === 'video' ? 'video' : 'voice',
             'createdAt' => $call->created_at?->toIso8601String(),
             'durationSec' => (int) $call->duration_sec,
+            'roomName' => $call->room_name,
+            'status' => $call->status,
         ];
     }
 }

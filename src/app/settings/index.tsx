@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,7 +12,7 @@ import { isApiEnabled } from '@/services/api/client';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { currentUser } from '@/data/mock';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { deleteAccount } from '@/services/users/userService';
+import { deleteAccount, getProfile, updatePreferences } from '@/services/users/userService';
 import { colors, fonts, layout, radius, shadows, spacing } from '@/theme';
 
 type RowProps = {
@@ -95,6 +95,23 @@ export default function SettingsScreen() {
   const [showDistance, setShowDistance] = useState(true);
   const [showOnline, setShowOnline] = useState(true);
 
+  const persist = (key: string, value: boolean) => {
+    void updatePreferences({ [key]: value }).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    getProfile()
+      .then((profile) => {
+        const prefs = (profile as { preferences?: Record<string, boolean> }).preferences ?? {};
+        if (typeof prefs.likes === 'boolean') setLikes(prefs.likes);
+        if (typeof prefs.messages === 'boolean') setMessages(prefs.messages);
+        if (typeof prefs.rooms === 'boolean') setRooms(prefs.rooms);
+        if (typeof prefs.showDistance === 'boolean') setShowDistance(prefs.showDistance);
+        if (typeof prefs.showOnline === 'boolean') setShowOnline(prefs.showOnline);
+      })
+      .catch(() => undefined);
+  }, []);
+
   const confirmDelete = () =>
     Alert.alert(
       'Delete account?',
@@ -162,17 +179,17 @@ export default function SettingsScreen() {
           <SettingRow
             icon="heart-outline"
             label="New likes"
-            right={<Toggle label="New likes" value={likes} onChange={setLikes} />}
+            right={<Toggle label="New likes" value={likes} onChange={(v) => { setLikes(v); persist('likes', v); }} />}
           />
           <SettingRow
             icon="chatbubble-ellipses-outline"
             label="Messages"
-            right={<Toggle label="Messages" value={messages} onChange={setMessages} />}
+            right={<Toggle label="Messages" value={messages} onChange={(v) => { setMessages(v); persist('messages', v); }} />}
           />
           <SettingRow
             icon="radio-outline"
             label="Live room invites"
-            right={<Toggle label="Live room invites" value={rooms} onChange={setRooms} />}
+            right={<Toggle label="Live room invites" value={rooms} onChange={(v) => { setRooms(v); persist('rooms', v); }} />}
             last
           />
         </Section>
@@ -183,13 +200,13 @@ export default function SettingsScreen() {
             label="Show my distance"
             hint="People see how far away you are"
             right={
-              <Toggle label="Show my distance" value={showDistance} onChange={setShowDistance} />
+              <Toggle label="Show my distance" value={showDistance} onChange={(v) => { setShowDistance(v); persist('showDistance', v); }} />
             }
           />
           <SettingRow
             icon="radio-button-on-outline"
             label="Show online status"
-            right={<Toggle label="Show online status" value={showOnline} onChange={setShowOnline} />}
+            right={<Toggle label="Show online status" value={showOnline} onChange={(v) => { setShowOnline(v); persist('showOnline', v); }} />}
           />
           <SettingRow
             icon="ban-outline"

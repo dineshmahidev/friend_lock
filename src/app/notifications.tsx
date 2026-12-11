@@ -9,6 +9,7 @@ import { EmptyState, LoadingState } from '@/components/common/EmptyState';
 import { MockBadge } from '@/components/common/MockBadge';
 import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { useAsync } from '@/hooks/useAsync';
+import { isApiEnabled } from '@/services/api/client';
 import { getNotifications, markAllRead } from '@/services/notifications/notificationService';
 import { colors, fonts, layout, radius, shadows, spacing } from '@/theme';
 import type { AppNotification } from '@/types';
@@ -59,8 +60,8 @@ export default function NotificationsScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.metaRow}>
-          <MockBadge label="IN-APP ONLY" />
-          <Text style={styles.metaText}>Push notifications arrive with PART B.</Text>
+          {!isApiEnabled ? <MockBadge label="MOCK" /> : null}
+          <Text style={styles.metaText}>Push notifications arrive when the backend is configured.</Text>
         </View>
 
         {loading ? <LoadingState label="Loading notifications…" /> : null}

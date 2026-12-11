@@ -19,12 +19,18 @@ linked in. Build one with Codemagic (`android-debug` / `android-release` workflo
 
 Everything above is already in `package.json`, so the next Codemagic build includes it.
 
-## Not installed yet (deliberately)
+## Installed now
+
+| Need | Package | Notes |
+|---|---|---|
+| Audio / video calls, live rooms | `@livekit/react-native`, `@livekit/react-native-webrtc`, `livekit-client`, `@livekit/react-native-expo-plugin`, `@config-plugins/react-native-webrtc` | Wired through `src/native/communication/livekitGateway.ts`; backend mints tokens at `POST /api/calls/token` |
+| Ringtone / call audio / voice notes | `expo-audio` | Recording in chat and call audio session |
+| Push notifications | `expo-notifications` | Device tokens registered to `POST /api/devices`; delivery via Expo push service |
+
+## Still pending
 
 | Need | Package | Why it waits |
 |---|---|---|
-| Audio / video calls, live rooms | `@livekit/react-native`, `@livekit/react-native-webrtc`, `livekit-client`, `@livekit/react-native-expo-plugin` | The backend token issuer now exists (`backend/`, `POST /api/calls/token`) and returns 503 until LiveKit keys are set. Only the native client package remains; install it when there is a real device to test WebRTC on. `src/native/communication/livekitGateway.ts` holds the contract |
-| Ringtone / call audio | `expo-audio` | Only useful once calls exist |
 | Incoming calls on lock screen | `react-native-callkeep` + FCM/APNs VoIP | Needs signing certificates and a push server |
 | Camera preview | handled by LiveKit's WebRTC view | No separate `expo-camera` needed for calls |
 

@@ -39,18 +39,14 @@ export type RoomJoin = {
   livekit: { token: string; url: string; roomName: string } | null;
 };
 
-export async function joinRoom(id: string): Promise<LiveRoom> {
+export async function joinRoom(id: string): Promise<RoomJoin> {
   if (isApiEnabled) {
-    const response = await apiRequest<RoomJoin>(`/live/rooms/${id}/join`, { method: 'POST' });
-    return response.room;
+    return apiRequest<RoomJoin>(`/live/rooms/${id}/join`, { method: 'POST' });
   }
 
-  return mockRequest(() => {
-    const room = rooms.find((item) => item.id === id);
-    if (!room) throw new ApiError('This room has ended.', 'not_found');
-    room.listeners += 1;
-    return room;
-  }, 450);
+  const room = await getRoom(id);
+  room.listeners += 1;
+  return mockRequest(() => ({ room, livekit: null }), 450);
 }
 
 export async function leaveRoom(id: string): Promise<void> {

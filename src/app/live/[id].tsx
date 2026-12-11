@@ -12,6 +12,7 @@ import { MockBadge } from '@/components/common/MockBadge';
 import { useAsync } from '@/hooks/useAsync';
 import { currentUser } from '@/data/mock';
 import { getRoom, joinRoom, leaveRoom } from '@/services/live/liveService';
+import { livekitGateway } from '@/native/communication/livekitGateway';
 import { colors, fill, fonts, gradients, layout, radius, shadows, spacing, typography } from '@/theme';
 import { formatCount } from '@/utils/format';
 
@@ -25,13 +26,32 @@ export default function LiveRoomScreen() {
   const [micOn, setMicOn] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
   const [joined, setJoined] = useState(false);
+  const [audioConnected, setAudioConnected] = useState(false);
 
   useEffect(() => {
     if (!data) return;
-    void joinRoom(data.id);
-    setJoined(true);
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await joinRoom(data.id);
+        if (cancelled) return;
+        setJoined(true);
+        if (result.livekit?.token && result.livekit?.url && result.livekit?.roomName) {
+          try {
+            await livekitGateway.connect('room', result.livekit.roomName);
+            if (!cancelled) setAudioConnected(true);
+          } catch {
+            // keep preview mode
+          }
+        }
+      } catch {
+        // ignore
+      }
+    })();
     return () => {
+      cancelled = true;
       void leaveRoom(data.id);
+      void livekitGateway.disconnect();
     };
   }, [data]);
 
@@ -40,12 +60,15 @@ export default function LiveRoomScreen() {
     else router.replace('/(tabs)/live');
   };
 
-  const micPress = () => {
-    setMicOn((value) => !value);
-    if (!micOn) {
+  const micPress = async () => {
+    const next = !micOn;
+    setMicOn(next);
+    if (audioConnected) {
+      await livekitGateway.setMicrophoneEnabled(next).catch(() => undefined);
+    } else if (next) {
       Alert.alert(
         'Microphone is a mock toggle',
-        'There is no audio stream in this build. Speaking on stage needs LiveKit (PART B).',
+        'Live audio is not connected in this build (LiveKit keys or native build missing).',
       );
     }
   };

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Message extends Model
 {
     protected $fillable = [
-        'conversation_id', 'sender_id', 'kind', 'text', 'image_url', 'duration_sec', 'read_at',
+        'conversation_id', 'sender_id', 'kind', 'text', 'image_url', 'audio_url', 'duration_sec', 'read_at',
     ];
 
     protected function casts(): array

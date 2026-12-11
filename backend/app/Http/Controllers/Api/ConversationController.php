@@ -95,6 +95,7 @@ class ConversationController extends Controller
             'kind' => ['required', Rule::in(['text', 'image', 'voice'])],
             'text' => ['nullable', 'string', 'max:2000', 'required_if:kind,text'],
             'imageUrl' => ['nullable', 'string', 'max:2048', 'required_if:kind,image'],
+            'audioUrl' => ['nullable', 'string', 'max:2048', 'required_if:kind,voice'],
             'durationSec' => ['nullable', 'integer', 'min:0', 'max:600'],
         ]);
 
@@ -104,6 +105,7 @@ class ConversationController extends Controller
             'kind' => $data['kind'],
             'text' => $data['text'] ?? null,
             'image_url' => $data['imageUrl'] ?? null,
+            'audio_url' => $data['audioUrl'] ?? null,
             'duration_sec' => $data['durationSec'] ?? null,
         ]);
 
