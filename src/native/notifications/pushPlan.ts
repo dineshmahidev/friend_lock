@@ -13,7 +13,6 @@ export const pushChannels = {
     id: 'incoming_calls',
     name: 'Incoming calls',
     importance: 'max' as const,
-    sound: 'ringtone.wav',
   },
   messages: { id: 'messages', name: 'Messages', importance: 'high' as const },
   social: { id: 'social', name: 'Likes and matches', importance: 'default' as const },

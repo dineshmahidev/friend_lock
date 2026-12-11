@@ -37,7 +37,7 @@ class PushService
             'to' => $token,
             'title' => $notification->title,
             'body' => (string) ($notification->body ?? ''),
-            'sound' => $notification->kind === 'call' ? 'ringtone.wav' : 'default',
+            'sound' => 'default',
             'priority' => 'high',
             'channelId' => $notification->kind === 'call' ? 'incoming_calls' : 'default',
             'data' => [

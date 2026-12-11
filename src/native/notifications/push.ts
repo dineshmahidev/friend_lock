@@ -18,7 +18,6 @@ export async function ensurePushChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync(pushChannels.incomingCalls.id, {
     name: pushChannels.incomingCalls.name,
     importance: Notifications.AndroidImportance.MAX,
-    sound: 'ringtone.wav',
     vibrationPattern: [0, 500, 250, 500],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
